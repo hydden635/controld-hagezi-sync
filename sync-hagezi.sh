@@ -143,6 +143,10 @@ api_call_with_retry() {
             log "  WARN: Server error (HTTP $code), retrying in ${delay}s..."
             sleep "$delay"
             delay=$((delay * 2))
+        elif [[ "$code" == "000" && "$method" != "POST" ]]; then
+            log "  WARN: Connection failed (curl), retrying in ${delay}s..."
+            sleep "$delay"
+            delay=$((delay * 2))
         else
             log "  ERROR: API call failed (HTTP $code) on $method $url"
             local resp_body
@@ -783,19 +787,21 @@ summary_row() {
 print_freshness_report() {
     [[ "$SHOW_FRESHNESS" != true ]] && return
 
-    local epoch seconds_diff date_str fname result
-    local -a lines=()
+    local epoch seconds_diff date_str fname result p
+    local -a lines=() plain=()
 
     for fname in "${!HAGEZI_FOLDERS[@]}"; do
         result=$(hagezi_folder_epoch "$fname")
         if [[ -z "$result" ]]; then
             lines+=("| $fname | Failed |")
+            plain+=("  $fname: Failed")
             continue
         fi
         epoch="${result%%|*}"
         date_str="${result#*|}"
         seconds_diff=$(( $(date +%s) - epoch ))
         lines+=("| $fname | $(format_relative_time "$seconds_diff" true) ($(format_iso_date "$date_str")) |")
+        plain+=("  $fname: $(format_relative_time "$seconds_diff") ($(format_iso_date "$date_str"))")
     done
 
     if [[ -n "$SUMMARY_FILE" ]]; then
@@ -814,18 +820,9 @@ print_freshness_report() {
 
     log ""
     log "--- Upstream Freshness (GitHub) ---"
-    for fname in "${!HAGEZI_FOLDERS[@]}"; do
-        result=$(hagezi_folder_epoch "$fname")
-        if [[ -z "$result" ]]; then
-            log "  $fname: Failed"
-            continue
-        fi
-        epoch="${result%%|*}"
-        date_str="${result#*|}"
-        seconds_diff=$(( $(date +%s) - epoch ))
-        log "  $fname: $(format_relative_time "$seconds_diff") ($(format_iso_date "$date_str"))"
-    done
+    for p in "${plain[@]}"; do log "$p"; done
 }
+
 
 # ---------------------------------------------------------------------------
 # ROLLBACK HELPER
@@ -839,6 +836,15 @@ rollback_group() {
         if ! delete_group_by_pk "$pid" "$new_pk" 2>/dev/null; then
             log "  WARN: Failed to delete partially-imported group $new_pk"
         fi
+    fi
+
+    # Catch a group the server created even though the import call failed
+    # (e.g. the POST timed out after ControlD had already created the folder).
+    local stray_pk
+    stray_pk=$(find_group_pk_by_name "$(get_profile_groups "$pid")" "$name")
+    if [[ -n "$stray_pk" && "$stray_pk" != "null" && "$stray_pk" != "$existing_pk" ]]; then
+        log "  Deleting partially-imported group (PK: $stray_pk)..."
+        delete_group_by_pk "$pid" "$stray_pk" || log "  WARN: Failed to delete $stray_pk"
     fi
 
     if [[ -n "$existing_pk" && "$existing_pk" != "null" ]]; then

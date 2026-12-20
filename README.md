@@ -312,7 +312,7 @@ A separate **`Cleanup workflow runs`** workflow runs on a monthly schedule and a
 3. Downloads each HaGeZi folder JSON once (cached per run).
 4. **Content-aware change detection** — compares freshly downloaded JSON against a persistent cache using `cmp -s`. If identical, the folder is marked unchanged — but still validated against ControlD before skipping.
 5. **2-hour update checker + drift detection** — `--check-updates` checks both upstream HaGeZi changes and ControlD group existence. If a group was manually deleted but the cache says unchanged, drift is detected and sync is triggered to recreate it.
-6. **Atomic server-side swaps** — renames existing group to a truncated `_OLD` backup name (max 32 chars to fit ControlD limits), imports new definition in one shot, then deletes the old. If import fails, rolls back by restoring the backup. Zero downtime, zero rule loss
+6. **Atomic server-side swaps** — renames existing group to a truncated `_OLD` backup name (max 32 chars to fit ControlD limits), imports new definition in one shot, then deletes the old. If import fails, deletes any stray half-imported group and rolls back by restoring the backup. Zero downtime, zero rule loss.
 7. **Stale group cleanup** — before renaming, checks for leftover `_OLD` backups from interrupted runs and deletes them to prevent name-collision deadlock.
 8. **Post-import validation** — polls ControlD until rule count matches the source. If mismatch persists after scaled timeout, invalidates cache, re-downloads, and retries once. If retry fails, rolls back cleanly.
 9. **Self-healing validation** — even "unchanged" folders are validated on every sync run. If the rule count doesn't exactly match the source, the folder is force-synced. This is intentional: ControlD dedupes rules shared across folders at import time, which can drain or empty a folder (e.g. a subset list vs a combined one), and the re-import pulls its rules back. A leftover `_OLD` backup group (interrupted swap) also forces a sync.
@@ -329,6 +329,7 @@ A separate **`Cleanup workflow runs`** workflow runs on a monthly schedule and a
 20. Freshness timestamps are parsed with **pure jq** (`fromdateiso8601`) — identical behavior on Linux, macOS, and Termux without platform-specific `date` binaries.
 21. **I/O-friendly API calls** — API response and header files are kept in a single work directory, reused across retries (no `mktemp` per call), and removed automatically on exit.
 22. In GitHub Actions, generates a **markdown summary** on the workflow run page with sync results and upstream freshness.
+23. **Connection-failure retries** — API calls retry with exponential backoff on rate limits (429), server errors (5xx) and dropped connections or timeouts. `POST` requests (imports) are never retried on connection failure, because the server may already have created the folder, and ControlD rejects duplicate folder names.
 
 > **Note on caching:** GitHub raw URLs do not support HTTP conditional requests (If-Modified-Since / ETag). The full payload is always downloaded. The cache saves ControlD API work, not bandwidth. For GitHub Actions, `actions/cache` persists the cache directory between runs.
 > **Note on rate limits:** As of v2.2.6, raw GitHub downloads use `Authorization: token $GITHUB_TOKEN` when available, raising the limit from 60 req/hr (unauthenticated) to 5000 req/hr. This prevents HTTP 429 failures on busy runners.
@@ -340,6 +341,7 @@ A separate **`Cleanup workflow runs`** workflow runs on a monthly schedule and a
 
 | Version | Highlights |
 |---|---|
+| **v2.3.4** | API calls now retry with backoff on connection failures and timeouts (GET/PUT/DELETE only; POST imports are never retried); rollback now deletes a stray half-imported folder before restoring the original, so a timed-out import no longer blocks the restore; freshness report no longer fetches every folder twice on local runs |
 | **v2.3.3** | `--dry-run` no longer writes to the persistent cache by default, so it can't move the change-detection baseline; new `--update-cache` flag lets a dry run write the cache for testing (ignored with `--check-updates` / `--no-cache`); dry-run output now says "Would rename" instead of claiming a rename happened |
 | **v2.3.2** | Folder rename/rollback now uses ControlD's documented form-encoded `PUT` and keeps each folder's existing `do`/`status`; folder names are URL-encoded; rename aborts cleanly if the group isn't found; rename reuses the already-fetched groups list (one less API call per folder); mirror fallback now triggers on any failed primary download (403, 429, 5xx, connection errors), not just 404 |
 | **v2.3.1** | `_OLD` backup name truncation — ensures atomic swap backup names never exceed ControlD's 32-character group name limit |
