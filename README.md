@@ -284,7 +284,7 @@ A separate **`Cleanup workflow runs`** workflow runs on a monthly schedule and a
 | `Profile not found by name` | Ensure the profile name in `config.toml` matches exactly (case-sensitive) in ControlD. |
 | `Failed to fetch profiles (HTTP 401)` | Your API token is invalid or expired. Generate a new one from the ControlD dashboard. |
 | `Import failed (HTTP 4xx/5xx)` | The script retries automatically with exponential backoff. If persistent, check ControlD API status. The rollback will restore your original group. |
-| `--list-hagezi shows rate limit` | GitHub unauthenticated API limit is 60/hr or 5000/hr w/ `GITHUB_TOKEN` env var. |
+| `--list-hagezi shows rate limit` | GitHub unauthenticated API limit is 60/hr or 1000/hr w/ `GITHUB_TOKEN` env var or 5000 w/ `Personal Access Token` called `GH_PAT` in Secrets. |
 | `Cache format changed, clearing old cache` | The script auto-invalidates cache when the format changes. This is normal on first run after upgrade. |
 | `Name must be a maximum of 32 characters` | Fixed in v2.3.1+. The script now automatically truncates `_OLD` backup names so they never exceed 32 characters. Upgrade if you see this on long folder names. |
 | `CRITICAL ERROR: Rollback failed` | The group is stuck as its truncated `_OLD` backup name. Manually rename it back in the ControlD dashboard, or run the sync again. |
@@ -296,7 +296,7 @@ A separate **`Cleanup workflow runs`** workflow runs on a monthly schedule and a
 | `Duplicate groups created` | Fixed in v2.2.0: breaks the profile loop when group refresh fails; CI concurrency groups prevent interleaved runs. |
 | `--check-updates returns true but nothing changed upstream` | A group was manually deleted or a previous import failed silently. Drift detection (v2.2.4+) triggers sync to recreate the missing group. Check logs for `DRIFT:` messages. |
 | `--no-cache still runs the check job` | v2.2.4+: `--no-cache` forces `HAGEZI_UPDATES_AVAILABLE=true` in `--check-updates` mode, and the CI workflow bypasses the check when `no_cache` is set. |
-| `Most Abused TLDs: HTTP 429` | v2.2.6+: raw GitHub downloads now use `GITHUB_TOKEN` authentication (5000 req/hr instead of 60). Ensure `GITHUB_TOKEN` is available in your Actions environment. |
+| `Most Abused TLDs: HTTP 429` | v2.2.6+: raw GitHub downloads now use `GITHUB_TOKEN` authentication (1000 req/hr instead of 60). 3.3.4+ If you need more then 1000 make a `Personal Access Token` with the name `GH_PAT` in Secrets then you get 5000req/hr |
 | `Primary returned 404, trying mirror...` | Normal during GitHub outages. The script automatically falls back to `hagezi-mirror.dnsbunker.org`. Your GitHub token is **never** sent to the mirror. |
 | `--last-updated shows "now" for all folders` | The GitHub API is unavailable and the mirror doesn't send `Last-Modified`. The script falls back to `cmp`-based detection: if content changed vs cache, timestamp is "now"; if unchanged, timestamp is the cache file's mtime. |
 
@@ -332,7 +332,7 @@ A separate **`Cleanup workflow runs`** workflow runs on a monthly schedule and a
 23. **Connection-failure retries** — API calls retry with exponential backoff on rate limits (429), server errors (5xx) and dropped connections or timeouts. `POST` requests (imports) are never retried on connection failure, because the server may already have created the folder, and ControlD rejects duplicate folder names.
 
 > **Note on caching:** GitHub raw URLs do not support HTTP conditional requests (If-Modified-Since / ETag). The full payload is always downloaded. The cache saves ControlD API work, not bandwidth. For GitHub Actions, `actions/cache` persists the cache directory between runs.
-> **Note on rate limits:** As of v2.2.6, raw GitHub downloads use `Authorization: token $GITHUB_TOKEN` when available, raising the limit from 60 req/hr (unauthenticated) to 5000 req/hr. This prevents HTTP 429 failures on busy runners.
+> **Note on rate limits:** As of v2.2.6, raw GitHub downloads use `Authorization: token $GITHUB_TOKEN`, raising the limit from 60 req/hr (unauthenticated) to 1000 req/hr. This prevents HTTP 429 failures on busy runners.
 
 </details>
 

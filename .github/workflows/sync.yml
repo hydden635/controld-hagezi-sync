@@ -50,7 +50,7 @@ jobs:
         if: ${{ inputs.skip_check == false && inputs.no_cache == false }}
         env:
           CONTROLD_API_TOKEN: ${{ secrets.CONTROLD_API_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
         run: |
           set +e
           output=$(./sync-hagezi.sh --check-updates 2>&1)
@@ -101,7 +101,7 @@ jobs:
       - name: Run sync
         env:
           CONTROLD_API_TOKEN: ${{ secrets.CONTROLD_API_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
           PROFILE: ${{ inputs.profile }}
           DRY_RUN: ${{ inputs.dry_run }}
           NO_CACHE: ${{ inputs.no_cache }}

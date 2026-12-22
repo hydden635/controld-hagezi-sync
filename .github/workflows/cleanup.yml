@@ -31,7 +31,7 @@ jobs:
     steps:
       - name: Delete logs for the completed run
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
         run: |
           gh api \
             --method DELETE \
@@ -47,7 +47,7 @@ jobs:
     steps:
       - name: Delete old workflow runs
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           EVENT: ${{ github.event_name }}
           FORCE: ${{ inputs.force_delete_all }}
