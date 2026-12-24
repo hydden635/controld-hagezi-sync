@@ -65,7 +65,12 @@ cp config.toml.example config.toml
    - Go to **Settings -> Secrets and variables -> Actions -> New repository secret**
    - Name: `CONTROLD_API_TOKEN`
    - Value: your ControlD API Write Token from controld.com/dashboard/api
-6. **Run it:**
+6. **(Optional) Add a GitHub personal access token** for a higher API rate limit:
+   * The workflow uses the automatic `GITHUB_TOKEN` by default, so most users can skip this step.
+   * Create a token under GitHub **Settings → Developer settings → Personal access tokens**.
+   * Add it as a repository secret named `GH_PAT`. The workflow will use it automatically.
+   * If the token expires, renew it or delete the secret.
+7. **Run it:**
    - Go to **Actions -> Check and Sync HaGeZi to ControlD -> Run workflow**
    - Or wait for the 2-hour cron job
 
@@ -284,7 +289,7 @@ A separate **`Cleanup workflow runs`** workflow runs on a monthly schedule and a
 | `Profile not found by name` | Ensure the profile name in `config.toml` matches exactly (case-sensitive) in ControlD. |
 | `Failed to fetch profiles (HTTP 401)` | Your API token is invalid or expired. Generate a new one from the ControlD dashboard. |
 | `Import failed (HTTP 4xx/5xx)` | The script retries automatically with exponential backoff. If persistent, check ControlD API status. The rollback will restore your original group. |
-| `--list-hagezi shows rate limit` | GitHub unauthenticated API limit is 60/hr or 5000/hr w/ `GITHUB_TOKEN` env var. |
+| `--list-hagezi shows rate limit` | Set `GITHUB_TOKEN` to your personal access token to raise the limit from 60 to 5,000 req/hr: `export GITHUB_TOKEN="your_token"` |
 | `Cache format changed, clearing old cache` | The script auto-invalidates cache when the format changes. This is normal on first run after upgrade. |
 | `Name must be a maximum of 32 characters` | Fixed in v2.3.1+. The script now automatically truncates `_OLD` backup names so they never exceed 32 characters. Upgrade if you see this on long folder names. |
 | `CRITICAL ERROR: Rollback failed` | The group is stuck as its truncated `_OLD` backup name. Manually rename it back in the ControlD dashboard, or run the sync again. |
@@ -296,7 +301,7 @@ A separate **`Cleanup workflow runs`** workflow runs on a monthly schedule and a
 | `Duplicate groups created` | Fixed in v2.2.0: breaks the profile loop when group refresh fails; CI concurrency groups prevent interleaved runs. |
 | `--check-updates returns true but nothing changed upstream` | A group was manually deleted or a previous import failed silently. Drift detection (v2.2.4+) triggers sync to recreate the missing group. Check logs for `DRIFT:` messages. |
 | `--no-cache still runs the check job` | v2.2.4+: `--no-cache` forces `HAGEZI_UPDATES_AVAILABLE=true` in `--check-updates` mode, and the CI workflow bypasses the check when `no_cache` is set. |
-| `Most Abused TLDs: HTTP 429` | v2.2.6+: raw GitHub downloads now use `GITHUB_TOKEN` authentication (5000 req/hr instead of 60). Ensure `GITHUB_TOKEN` is available in your Actions environment. |
+| `Most Abused TLDs: HTTP 429` | Authenticates raw GitHub downloads with `GITHUB_TOKEN`. The included workflow sets it automatically, using `GH_PAT` if present. For local runs, export `GITHUB_TOKEN`. |
 | `Primary returned 404, trying mirror...` | Normal during GitHub outages. The script automatically falls back to `hagezi-mirror.dnsbunker.org`. Your GitHub token is **never** sent to the mirror. |
 | `--last-updated shows "now" for all folders` | The GitHub API is unavailable and the mirror doesn't send `Last-Modified`. The script falls back to `cmp`-based detection: if content changed vs cache, timestamp is "now"; if unchanged, timestamp is the cache file's mtime. |
 
@@ -312,7 +317,7 @@ A separate **`Cleanup workflow runs`** workflow runs on a monthly schedule and a
 3. Downloads each HaGeZi folder JSON once (cached per run).
 4. **Content-aware change detection** — compares freshly downloaded JSON against a persistent cache using `cmp -s`. If identical, the folder is marked unchanged — but still validated against ControlD before skipping.
 5. **2-hour update checker + drift detection** — `--check-updates` checks both upstream HaGeZi changes and ControlD group existence. If a group was manually deleted but the cache says unchanged, drift is detected and sync is triggered to recreate it.
-6. **Atomic server-side swaps** — renames existing group to a truncated `_OLD` backup name (max 32 chars to fit ControlD limits), imports new definition in one shot, then deletes the old. If import fails, rolls back by restoring the backup. Zero downtime, zero rule loss
+6. **Atomic server-side swaps** — renames existing group to a truncated `_OLD` backup name (max 32 chars to fit ControlD limits), imports new definition in one shot, then deletes the old. If import fails, deletes any stray half-imported group and rolls back by restoring the backup. Zero downtime, zero rule loss.
 7. **Stale group cleanup** — before renaming, checks for leftover `_OLD` backups from interrupted runs and deletes them to prevent name-collision deadlock.
 8. **Post-import validation** — polls ControlD until rule count matches the source. If mismatch persists after scaled timeout, invalidates cache, re-downloads, and retries once. If retry fails, rolls back cleanly.
 9. **Self-healing validation** — even "unchanged" folders are validated on every sync run. If the rule count doesn't exactly match the source, the folder is force-synced. This is intentional: ControlD dedupes rules shared across folders at import time, which can drain or empty a folder (e.g. a subset list vs a combined one), and the re-import pulls its rules back. A leftover `_OLD` backup group (interrupted swap) also forces a sync.
@@ -329,9 +334,10 @@ A separate **`Cleanup workflow runs`** workflow runs on a monthly schedule and a
 20. Freshness timestamps are parsed with **pure jq** (`fromdateiso8601`) — identical behavior on Linux, macOS, and Termux without platform-specific `date` binaries.
 21. **I/O-friendly API calls** — API response and header files are kept in a single work directory, reused across retries (no `mktemp` per call), and removed automatically on exit.
 22. In GitHub Actions, generates a **markdown summary** on the workflow run page with sync results and upstream freshness.
+23. **Connection-failure retries** — API calls retry with exponential backoff on rate limits (429), server errors (5xx) and dropped connections or timeouts. `POST` requests (imports) are never retried on connection failure, because the server may already have created the folder, and ControlD rejects duplicate folder names.
 
 > **Note on caching:** GitHub raw URLs do not support HTTP conditional requests (If-Modified-Since / ETag). The full payload is always downloaded. The cache saves ControlD API work, not bandwidth. For GitHub Actions, `actions/cache` persists the cache directory between runs.
-> **Note on rate limits:** As of v2.2.6, raw GitHub downloads use `Authorization: token $GITHUB_TOKEN` when available, raising the limit from 60 req/hr (unauthenticated) to 5000 req/hr. This prevents HTTP 429 failures on busy runners.
+> **Note on rate limits:** GitHub REST API limits are 60 req/hr without a token, 1,000 req/hr per repository with the automatic Actions `GITHUB_TOKEN`, and 5,000 req/hr with a personal access token. Raw file downloads also send `GITHUB_TOKEN` when available.
 
 </details>
 
@@ -340,6 +346,7 @@ A separate **`Cleanup workflow runs`** workflow runs on a monthly schedule and a
 
 | Version | Highlights |
 |---|---|
+| **v2.3.4** | API calls now retry with backoff on connection failures and timeouts (GET/PUT/DELETE only; POST imports are never retried); rollback now deletes a stray half-imported folder before restoring the original, so a timed-out import no longer blocks the restore; freshness report no longer fetches every folder twice on local runs |
 | **v2.3.3** | `--dry-run` no longer writes to the persistent cache by default, so it can't move the change-detection baseline; new `--update-cache` flag lets a dry run write the cache for testing (ignored with `--check-updates` / `--no-cache`); dry-run output now says "Would rename" instead of claiming a rename happened |
 | **v2.3.2** | Folder rename/rollback now uses ControlD's documented form-encoded `PUT` and keeps each folder's existing `do`/`status`; folder names are URL-encoded; rename aborts cleanly if the group isn't found; rename reuses the already-fetched groups list (one less API call per folder); mirror fallback now triggers on any failed primary download (403, 429, 5xx, connection errors), not just 404 |
 | **v2.3.1** | `_OLD` backup name truncation — ensures atomic swap backup names never exceed ControlD's 32-character group name limit |
