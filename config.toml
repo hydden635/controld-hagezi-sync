@@ -40,8 +40,6 @@ names = ["Apple", "Samsung"]
 "Samsung Tracker"        = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/native-tracker-samsung-folder.json"
 "Known Issues allow"     = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/ultimate-known_issues-allow-folder.json"
 "Referral"               = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/referral-allow-folder.json"
-"Badware Hoster"         = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/badware-hoster-folder.json"
-"Most Abused TLDs"       = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/spam-tlds-combined-folder.json"
 "META Tracker Allow"     = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/meta-tracker-allow-folder.json"
 
 # =============================================================================
@@ -57,15 +55,11 @@ Apple    = [
   "Apple Tracker",
   "Known Issues allow",
   "Referral",
-  "Badware Hoster",
-  "Most Abused TLDs",
   "META Tracker Allow"
 ]
 Samsung  = [
   "Samsung Tracker",
   "Known Issues allow",
   "Referral",
-  "Badware Hoster",
-  "Most Abused TLDs",
   "META Tracker Allow"
 ]
