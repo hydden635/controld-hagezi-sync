@@ -1,3 +1,6 @@
+Removed the old profiles and added **Apple** and **Samsung**. Shared folders are assigned to both; Apple Trackers and Apple Relay go only to Apple, and Samsung Trackers only to Samsung.
+
+```toml
 # =============================================================================
 # ControlD Hagezi Sync — Configuration
 # =============================================================================
@@ -25,7 +28,7 @@ dry_run = false
 
 [profiles]
 # Exact names of your ControlD profiles (case-sensitive).
-names = ["Tesla", "Kids", "Friends", "Adults"]
+names = ["Apple", "Samsung"]
 
 # =============================================================================
 # FOLDER DEFINITIONS
@@ -35,36 +38,39 @@ names = ["Tesla", "Kids", "Friends", "Adults"]
 # =============================================================================
 
 [folders]
-"Badware Hoster"         = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/badware-hoster-folder.json"
-"Most Abused TLDs"       = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/spam-tlds-combined-folder.json"
-"No Safesearch Support"  = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/nosafesearch-folder.json"
-"Referral Allow" = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/referral-allow-folder.json"
-"META Tracker Allow"     = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/meta-tracker-allow-folder.json"
+"Badware Hoster"        = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/badware-hoster-folder.json"
+"Most Abused TLDs"      = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/spam-tlds-combined-folder.json"
+"Referral Allow"        = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/referral-allow-folder.json"
+"META Tracker Allow"    = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/meta-tracker-allow-folder.json"
+"Samsung Trackers"      = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/native-tracker-samsung-folder.json"
+"Apple Trackers"        = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/native-tracker-apple-folder.json"
+"Known Issues"          = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/ultimate-known_issues-allow-folder.json"
+"Apple Relay"           = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/apple-private-relay-allow-folder.json"
 
 # =============================================================================
 # PROFILE → FOLDER MAPPINGS
 # =============================================================================
-# For each profile, list which folders (by friendly name) it should receive.
-# Use the exact names from the [folders] section above.
+# Shared folders are assigned to both profiles.
+# Platform-specific folders are assigned only to the matching profile.
 # =============================================================================
 
 [profile_folders]
-Tesla   = ["Badware Hoster", "Most Abused TLDs"]
-Kids    = [
-  "Badware Hoster",
-  "Most Abused TLDs",
-  "No Safesearch Support",
-  "Referral Allow"
-]
-Friends = [
+Apple = [
   "Badware Hoster",
   "Most Abused TLDs",
   "Referral Allow",
-  "META Tracker Allow"
+  "META Tracker Allow",
+  "Known Issues",
+  "Apple Trackers",
+  "Apple Relay",
 ]
-Adults  = [
+
+Samsung = [
   "Badware Hoster",
   "Most Abused TLDs",
   "Referral Allow",
-  "META Tracker Allow"
+  "META Tracker Allow",
+  "Known Issues",
+  "Samsung Trackers",
 ]
+```
