@@ -37,10 +37,10 @@ names = ["Apple", "Samsung"]
 [folders]
 "Badware Hoster"   = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/badware-hoster-folder.json"
 "Most Abused TLDs" = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/spam-tlds-combined-folder.json"
-"Referral Allow"   = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/referral-allow-folder.json"
-"Samsung Trackers" = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/native-tracker-samsung-folder.json"
-"Apple Trackers"   = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/native-tracker-apple-folder.json"
-"Apple Relay"      = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/apple-private-relay-allow-folder.json"
+"Referral"         = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/referral-allow-folder.json"
+"Samsung Tracker"  = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/native-tracker-samsung-folder.json"
+"Apple Tracker"    = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/native-tracker-apple-folder.json"
+"Apple PR allow"   = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/apple-private-relay-allow-folder.json"
 
 # =============================================================================
 # PROFILE → FOLDER MAPPINGS
@@ -53,14 +53,14 @@ names = ["Apple", "Samsung"]
 Apple = [
   "Badware Hoster",
   "Most Abused TLDs",
-  "Referral Allow",
-  "Apple Trackers",
-  "Apple Relay",
+  "Referral",
+  "Apple Tracker",
+  "Apple PR allow",
 ]
 
 Samsung = [
   "Badware Hoster",
   "Most Abused TLDs",
-  "Referral Allow",
-  "Samsung Trackers",
+  "Referral",
+  "Samsung Tracker",
 ]
