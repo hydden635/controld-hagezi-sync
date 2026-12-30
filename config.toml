@@ -1,6 +1,3 @@
-Removed the old profiles and added **Apple** and **Samsung**. Shared folders are assigned to both; Apple Trackers and Apple Relay go only to Apple, and Samsung Trackers only to Samsung.
-
-```toml
 # =============================================================================
 # ControlD Hagezi Sync — Configuration
 # =============================================================================
@@ -73,4 +70,3 @@ Samsung = [
   "Known Issues",
   "Samsung Trackers",
 ]
-```
