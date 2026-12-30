@@ -35,14 +35,12 @@ names = ["Apple", "Samsung"]
 # =============================================================================
 
 [folders]
-"Badware Hoster"        = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/badware-hoster-folder.json"
-"Most Abused TLDs"      = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/spam-tlds-combined-folder.json"
-"Referral Allow"        = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/referral-allow-folder.json"
-"META Tracker Allow"    = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/meta-tracker-allow-folder.json"
-"Samsung Trackers"      = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/native-tracker-samsung-folder.json"
-"Apple Trackers"        = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/native-tracker-apple-folder.json"
-"Known Issues"          = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/ultimate-known_issues-allow-folder.json"
-"Apple Relay"           = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/apple-private-relay-allow-folder.json"
+"Badware Hoster"   = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/badware-hoster-folder.json"
+"Most Abused TLDs" = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/spam-tlds-combined-folder.json"
+"Referral Allow"   = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/referral-allow-folder.json"
+"Samsung Trackers" = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/native-tracker-samsung-folder.json"
+"Apple Trackers"   = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/native-tracker-apple-folder.json"
+"Apple Relay"      = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/controld/apple-private-relay-allow-folder.json"
 
 # =============================================================================
 # PROFILE → FOLDER MAPPINGS
@@ -56,8 +54,6 @@ Apple = [
   "Badware Hoster",
   "Most Abused TLDs",
   "Referral Allow",
-  "META Tracker Allow",
-  "Known Issues",
   "Apple Trackers",
   "Apple Relay",
 ]
@@ -66,7 +62,5 @@ Samsung = [
   "Badware Hoster",
   "Most Abused TLDs",
   "Referral Allow",
-  "META Tracker Allow",
-  "Known Issues",
   "Samsung Trackers",
 ]
